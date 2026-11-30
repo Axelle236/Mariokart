@@ -21,7 +21,6 @@ from constants import (
     CAR_BOOST_SPEED,
     CAR_MAX_BOOST_SPEED
 )
-GRIP_SCALE = 0.87
 
 class Car:
     """
@@ -99,7 +98,6 @@ class Car:
         """
         Adapte l'adhérence et la traction au terrain.
         """
-        self.grip = TERRAIN_GRIP.get(terrain, CAR_GRIP) * GRIP_SCALE
 
         self.traction = TERRAIN_TRACTION.get(terrain, 1.0)
 
