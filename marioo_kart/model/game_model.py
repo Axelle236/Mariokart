@@ -2,6 +2,7 @@ from constants import GameState
 from model.car import Car
 from model.circuit import Circuit
 from terrains import CIRCUIT_LAYOUTS
+from model.collisions import handle_collision
 
 class GameModel:
     """
@@ -64,6 +65,9 @@ class GameModel:
         self.car1.angle = orientation
         self.car2.angle = orientation
 
+        self.car1.save_respawn()
+        self.car2.save_respawn()
+
     def start_race(self) -> None:
         """
         Charge le circuit sélectionné et démarre la course.
@@ -122,6 +126,38 @@ class GameModel:
             if tile.kind in terrain_names:
                 car.set_terrain(terrain_names[tile.kind])
 
+    def check_boost(self, car: Car) -> None:
+        """
+        Déclenche le boost une seule fois
+        lorsque la voiture entre sur une zone boost.
+        """
+        if self.circuit is None:
+            return
+
+        tile = self.circuit.get_tile_at_pixel(car.x, car.y)
+
+        if tile is not None and tile.block == "boost":
+            if not car.on_boost:
+                car.apply_boost()
+                car.on_boost = True
+        else:
+            car.on_boost = False
+
+    def check_respawn(self, car: Car) -> None:
+        """
+        Détecte le vide et mémorise les points de passage.
+        """
+        if self.circuit is None:
+            return
+
+        tile = self.circuit.get_tile_at_pixel(car.x, car.y)
+
+        if tile is None or tile.kind == "vide":
+            car.respawn()
+
+        elif tile.block == "checkpoint":
+            car.save_respawn()
+
     def update(self) -> None:
         """
         Met à jour les deux voitures pendant la course.
@@ -140,3 +176,16 @@ class GameModel:
                     self.circuit.pixel_width(),
                     self.circuit.pixel_height()
                 )
+
+                self.check_boost(car)
+
+                car.update_position()
+
+        # Collision entre les deux voitures
+        if self.car1 is not None and self.car2 is not None:
+            handle_collision(self.car1, self.car2)
+
+        # Vérification du terrain
+        for car in (self.car1, self.car2):
+            if car is not None:
+                self.check_respawn(car)

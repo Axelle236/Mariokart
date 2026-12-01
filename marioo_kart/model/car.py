@@ -50,6 +50,10 @@ class Car:
         self.friction: float = CAR_FRICTION
         self.drift_friction: float = TERRAIN_DRIFT_FRICTION["road"]
         self.color = color
+        self.on_boost: bool = False
+        self.respawn_x = self.x
+        self.respawn_y = self.y
+        self.respawn_angle = self.angle
 
     def accelerate(self) -> None:
         """
@@ -98,6 +102,8 @@ class Car:
         """
         Adapte l'adhérence et la traction au terrain.
         """
+
+        self.grip = TERRAIN_GRIP.get(terrain, CAR_GRIP)
 
         self.traction = TERRAIN_TRACTION.get(terrain, 1.0)
 
@@ -201,6 +207,27 @@ class Car:
             self.y = height - margin
             self.vy = 0.0
             self.speed = 0.0
+
+    def save_respawn(self) -> None:
+        """
+        Mémorise la position de réinitialisation.
+        """
+        self.respawn_x = self.x
+        self.respawn_y = self.y
+        self.respawn_angle = self.angle
+
+
+    def respawn(self) -> None:
+        """
+        Replace la voiture à sa dernière position sauvegardée.
+        """
+        self.reset_position(
+            self.respawn_x,
+            self.respawn_y,
+            self.respawn_angle
+        )
+
+        self.on_boost = False
 
     def reset_position(
         self,
