@@ -1,8 +1,8 @@
 import pygame
 from constants import (
-    WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE, CAR_WIDTH, CAR_HEIGHT,
-    COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER,
-    GameState
+    WINDOW_WIDTH, WINDOW_HEIGHT, TILE_SIZE, CAR_WIDTH, CAR_HEIGHT, DISPLAY_START,
+    COLOR_BG, COLOR_TEXT, COLOR_ACCENT, COLOR_PANEL, COLOR_PANEL_BORDER, DISPLAY_END,
+    GRID_COLS, GameState
 )
 from model.game_model import GameModel
 from model.road_tile import RoadTile
@@ -85,14 +85,37 @@ class GameView:
             return
         for row in model.circuit.grid:
             for tile in row:
+                if self._is_hud_tile(tile):
+                    continue  # on ne dessine pas les cases sous l'affichage
                 self._draw_tile(tile)
+
+        self._draw_hud_background()
 
         car = model.car
         rotated = pygame.transform.rotate(self._car_surface, -car.angle)
         rect = rotated.get_rect(center=(int(car.x), int(car.y)))
         self.screen.blit(rotated, rect)
 
+        self._draw_hud(model)
+
+    def _draw_hud(self, model: GameModel) -> None:
+        """Affiche le tour et les points de passage."""
+        x0 = DISPLAY_START * TILE_SIZE + 8
+        lap = min(model.laps + 1, model.total_laps)
+        text = f"tour {lap}/{model.total_laps}  points {len(model.checkpoints_passed)}/{model.checkpoint_count}"
+        surf = self.font.render(text, True, COLOR_TEXT)
+        self.screen.blit(surf, (x0, 8))
+
     def _build_car_surface(self) -> pygame.Surface:
         surf=pygame.Surface((CAR_WIDTH, CAR_HEIGHT), pygame.SRCALPHA)
         pygame.draw.rect(surf, (255, 0, 0), surf.get_rect(), border_radius=5)
         return surf
+
+    def _is_hud_tile(self, tile: RoadTile) -> bool:
+        return tile.col >= DISPLAY_START and tile.row <= DISPLAY_END
+
+    def _draw_hud_background(self) -> None:
+        width = (GRID_COLS - DISPLAY_START) * TILE_SIZE
+        height = (DISPLAY_END + 1) * TILE_SIZE
+        rect = pygame.Rect(DISPLAY_START * TILE_SIZE, 0, width, height)
+        pygame.draw.rect(self.screen, COLOR_PANEL, rect)

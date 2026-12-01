@@ -42,6 +42,7 @@ BLOCK_COLORS = {
 CIRCUIT_LAYOUTS = [
     {
         "name": "Circuit 1",
+        "laps": 2,
         "orientation": 90.0,
         "terrain": [
             "RRRRRRRRRVVVVVVV",
@@ -76,6 +77,7 @@ CIRCUIT_LAYOUTS = [
 
     {
         "name": "Circuit 2",
+        "laps": 2,
         "orientation": 90.0,
         "terrain": [
             "HHHHHHHHHVVVVVVV",
