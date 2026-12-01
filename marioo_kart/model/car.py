@@ -1,7 +1,7 @@
 # Kart-Engine v2.3
 
 import math
-
+from terrains import TERRAINS
 from constants import (
     CAR_ACCELERATION,
     CAR_TURN_SPEED,
@@ -12,15 +12,9 @@ from constants import (
     CAR_MAX_SPEED,
     CAR_MAX_REVERSE_SPEED,
     CAR_FRICTION,
-    TERRAIN_GRIP,
-    TERRAIN_TRACTION,
-    TERRAIN_FRICTION,
     AIR_FRICTION,
-    DRIFT_ANGLE_THRESHOLD,
-    TERRAIN_DRIFT_FRICTION,
     CAR_BOOST_SPEED,
-    CAR_MAX_BOOST_SPEED
-)
+    CAR_MAX_BOOST_SPEED )
 
 class Car:
     """
@@ -45,10 +39,11 @@ class Car:
         self.angle: float = 0.0
         self.vx: float = 0.0
         self.vy: float = 0.0
-        self.grip: float = CAR_GRIP
-        self.traction: float = 1.0
+        self.grip = TERRAINS["route"]["grip"]
+        self.traction = TERRAINS["route"]["traction"]
         self.friction: float = CAR_FRICTION
-        self.drift_friction: float = TERRAIN_DRIFT_FRICTION["road"]
+        self.drift_friction = TERRAINS["route"]["drift_friction"]
+        self.drift_threshold = TERRAINS["route"]["drift_threshold"]        
         self.color = color
         self.on_boost: bool = False
         self.respawn_x = self.x
@@ -100,18 +95,14 @@ class Car:
 
     def set_terrain(self, terrain: str) -> None:
         """
-        Adapte l'adhérence et la traction au terrain.
+        Adapte les caractéristiques physiques au terrain.
         """
+        params = TERRAINS[terrain]
 
-        self.grip = TERRAIN_GRIP.get(terrain, CAR_GRIP)
-
-        self.traction = TERRAIN_TRACTION.get(terrain, 1.0)
-
-        self.friction = TERRAIN_FRICTION.get(terrain, CAR_FRICTION)
-
-        self.drift_friction = TERRAIN_DRIFT_FRICTION.get(
-            terrain, TERRAIN_DRIFT_FRICTION["road"]
-        )
+        self.grip = params["grip"]
+        self.traction = params["traction"]
+        self.drift_threshold = params["drift_threshold"]
+        self.drift_friction = params["drift_friction"]
 
     def get_drift_angle(self) -> float:
         """
@@ -142,7 +133,7 @@ class Car:
         """
         drift_angle = self.get_drift_angle()
 
-        if drift_angle > DRIFT_ANGLE_THRESHOLD:
+        if drift_angle > self.drift_threshold:
 
             facteur = 1 - self.drift_friction
 

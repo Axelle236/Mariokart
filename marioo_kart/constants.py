@@ -9,6 +9,10 @@ TILE_SIZE = 64
 GRID_COLS = 16
 GRID_ROWS = 12
 
+# --- Paramètres d'affichage ---
+DISPLAY_START = 10
+DISPLAY_END = 1
+
 # --- Paramètres de déplacement ---
 CAR_ACCELERATION = 0.05
 CAR_TURN_SPEED = 3
@@ -23,39 +27,7 @@ CAR_MAX_SPEED = 6.0
 CAR_MAX_REVERSE_SPEED = 2.0
 CAR_FRICTION = 0.02
 
-# --- Adhérence selon le terrain ---
-TERRAIN_GRIP = {
-    "road": 0.15,
-    "dirt": 0.08,
-    "grass": 0.04,
-    "ice": 0.01,
-    "sand": 0.06
-}
-
-TERRAIN_TRACTION = {
-    "road": 1.0,
-    "grass": 0.6,
-    "dirt": 0.7,
-    "ice": 0.2
-}
-
-TERRAIN_FRICTION = {
-    "road": 0.02,
-    "grass": 0.05,
-    "dirt": 0.04,
-    "ice": 0.005
-}
-
 AIR_FRICTION = 0.001
-
-DRIFT_ANGLE_THRESHOLD = 15.0
-
-TERRAIN_DRIFT_FRICTION = {
-    "road": 0.04,
-    "grass": 0.02,
-    "dirt": 0.01,
-    "ice": 0.002
-}
 
 CAR_BOOST_SPEED = 3.0
 CAR_MAX_BOOST_SPEED = 9.0

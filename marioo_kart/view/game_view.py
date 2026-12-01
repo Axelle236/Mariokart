@@ -10,6 +10,9 @@ from constants import (
     COLOR_ACCENT,
     COLOR_PANEL,
     COLOR_PANEL_BORDER,
+    DISPLAY_START,
+    DISPLAY_END,
+    GRID_COLS,
     GameState
 )
 
@@ -38,9 +41,11 @@ class GameView:
         """
         self.screen = screen
         self.font = pygame.font.SysFont("Arial", 24)
+        self.hud_font = pygame.font.SysFont("Arial", 18)
 
         # Cache des sprites selon la couleur des voitures
         self._car_surfaces = {}
+
 
     def draw(self, model: GameModel) -> None:
         """
@@ -189,12 +194,24 @@ class GameView:
         # Affichage du circuit
         for row in model.circuit.grid:
             for tile in row:
+                if self._is_hud_tile(tile):
+                    continue  # on ne dessine pas les cases sous l'affichage
                 self._draw_tile(tile)
+
+        # Fond du HUD
+        self._draw_hud_background()
 
         # Affichage des deux voitures
         for car in (model.car1, model.car2):
             if car is not None:
                 self._draw_car(car)
+
+        # Affichage des tours et des checkpoints
+        self._draw_hud(model)
+
+        # Affichage du gagnant
+        if model.winner is not None:
+            self._draw_winner(model)
 
     def _draw_car(self, car: Car) -> None:
         """
@@ -225,9 +242,8 @@ class GameView:
         self,
         color: tuple[int, int, int]
     ) -> pygame.Surface:
-        """
-        Crée le sprite rectangulaire d'une voiture.
-        """
+    
+
         surf = pygame.Surface(
             (CAR_WIDTH, CAR_HEIGHT),
             pygame.SRCALPHA
@@ -240,4 +256,58 @@ class GameView:
             border_radius=5
         )
 
+        # Pare-brise avant
+        pygame.draw.rect(
+            surf, (40, 55, 70),
+            (4, 12, CAR_WIDTH - 8, 10),
+            border_radius=2
+        )
+
+        # Vitre arrière
+        pygame.draw.rect(
+            surf, (40, 55, 70),
+            (4, CAR_HEIGHT - 16, CAR_WIDTH - 8, 7),
+            border_radius=2
+        )
+
+        # Phares avant gauche
+        pygame.draw.rect(
+            surf, (255, 255, 220), (3, 3, 6, 4)
+        )
+
+        # Phare avant droit
+        pygame.draw.rect(
+            surf, (255, 255, 220),
+            (CAR_WIDTH - 9, 3, 6, 4)
+        )
+
         return surf
+
+    def _draw_hud(self, model: GameModel) -> None:
+        """Affiche les tours et les checkpoints des deux joueurs."""
+        x0 = DISPLAY_START * TILE_SIZE + 8
+
+        colors = [(255, 100, 100), (100, 150, 255)]
+
+        for player in range(2):
+            lap = min(model.laps[player] + 1, model.total_laps)
+            points = len(model.checkpoints_passed[player])
+
+            text = (
+                f"J{player + 1} - Tour {lap}/{model.total_laps} "
+                f"- Points {points}/{model.checkpoint_count}"
+            )
+
+            surf = self.hud_font.render(text, True, colors[player])
+
+            self.screen.blit(surf, (x0, 15 + player * 35))
+
+
+    def _is_hud_tile(self, tile: RoadTile) -> bool:
+        return tile.col >= DISPLAY_START and tile.row <= DISPLAY_END
+
+    def _draw_hud_background(self) -> None:
+        width = (GRID_COLS - DISPLAY_START) * TILE_SIZE
+        height = (DISPLAY_END + 1) * TILE_SIZE
+        rect = pygame.Rect(DISPLAY_START * TILE_SIZE, 0, width, height)
+        pygame.draw.rect(self.screen, COLOR_PANEL, rect)

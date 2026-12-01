@@ -1,12 +1,13 @@
 import pygame
 
 
+import pygame
+
+
 MAPPING_P1 = {
     pygame.K_z: "accelerate",
-    pygame.K_w: "accelerate",
     pygame.K_s: "brake",
     pygame.K_q: "left",
-    pygame.K_a: "left",
     pygame.K_d: "right",
 }
 
@@ -23,11 +24,9 @@ class InputHandler:
     Gère les commandes des deux joueurs au clavier.
     """
 
-
     def __init__(self):
         self.mapping_p1 = MAPPING_P1
         self.mapping_p2 = MAPPING_P2
-        
 
     def get_inputs(self) -> tuple[dict, dict]:
         """
