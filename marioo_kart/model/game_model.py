@@ -1,10 +1,7 @@
-# Kart-Engine v2.3
-
-from constants import GameState, GRID_ROWS, GRID_COLS
+from constants import GameState
 from model.car import Car
 from model.circuit import Circuit
-from model.road_tile import RoadTile
-
+from terrains import CIRCUIT_LAYOUTS
 
 class GameModel:
     """
@@ -22,50 +19,56 @@ class GameModel:
         self.circuit: Circuit | None = None
         self.car1: Car | None = None
         self.car2: Car | None = None
-
-    def load_circuit(self) -> None:
+        self.selected_index: int = 0
+    def load_circuit(self, index: int) -> None:
         """
-        Génère la grille du circuit et initialise les voitures.
+        Charge le circuit sélectionné et initialise les voitures.
         """
+        layout = CIRCUIT_LAYOUTS[index]
 
-        grid = []
+        self.circuit = Circuit(
+            layout["name"],
+            layout["terrain"],
+            layout["blocks"]
+        )
 
-        for row in range(GRID_ROWS):
-            ligne = []
-
-            for col in range(GRID_COLS):
-
-                terrain = "road"
-
-                if row < 2 or row > 9 or col < 2 or col > 13:
-                    terrain = "grass"
-
-                elif 4 <= row <= 6 and 5 <= col <= 9:
-                    terrain = "ice"
-
-                elif 7 <= row <= 8 and 4 <= col <= 11:
-                    terrain = "dirt"
-
-                case = RoadTile(col, row, terrain)
-                ligne.append(case)
-
-            grid.append(ligne)
-
-        self.circuit = Circuit(grid=grid)
         self.spawn_car()
+
+        
+    def circuit_name(self) -> list[str]:
+        return[layout["name"] for layout in CIRCUIT_LAYOUTS]
+
+    def select_next_circuit(self) -> None:
+        self.selected_index = (self.selected_index + 1) % len(CIRCUIT_LAYOUTS)
+
+    def select_previous_circuit(self) -> None:
+        self.selected_index = (self.selected_index - 1) % len(CIRCUIT_LAYOUTS)
 
     def spawn_car(self) -> None:
         """
-        Place les deux voitures sur leurs cases de départ.
+        Place les deux voitures sur les cases de départ du circuit.
         """
-        self.car1 = Car(7, 1, (255, 0, 0))
-        self.car2 = Car(8, 1, (0, 0, 255))
+        if self.circuit is None:
+            return
+
+        starts = self.circuit.find_tiles("start")
+
+        if len(starts) < 2:
+            raise ValueError("Le circuit doit avoir deux cases de départ.")
+
+        self.car1 = Car(starts[0].col, starts[0].row, (255, 0, 0))
+        self.car2 = Car(starts[1].col, starts[1].row, (0, 0, 255))
+
+        orientation = CIRCUIT_LAYOUTS[self.selected_index]["orientation"]
+
+        self.car1.angle = orientation
+        self.car2.angle = orientation
 
     def start_race(self) -> None:
         """
-        Charge le circuit et démarre la course.
+        Charge le circuit sélectionné et démarre la course.
         """
-        self.load_circuit()
+        self.load_circuit(self.selected_index)
         self.state = GameState.RACING
 
     def handle_player_input(
@@ -100,18 +103,24 @@ class GameModel:
 
     def update_car_terrain(self, car: Car) -> None:
         """
-        Adapte l'adhérence de la voiture au terrain.
+        Adapte les caractéristiques physiques de la voiture
+        au terrain sur lequel elle se trouve.
         """
         if self.circuit is None:
             return
 
-        tile = self.circuit.get_tile_at_pixel(
-            car.x, car.y
-        )
+        tile = self.circuit.get_tile_at_pixel(car.x, car.y)
 
         if tile is not None:
-            terrain = getattr(tile, "terrain", "road")
-            car.set_terrain(terrain)
+            terrain_names = {
+                "route": "road",
+                "herbe": "grass",
+                "terre": "dirt",
+                "glace": "ice"
+            }
+
+            if tile.kind in terrain_names:
+                car.set_terrain(terrain_names[tile.kind])
 
     def update(self) -> None:
         """

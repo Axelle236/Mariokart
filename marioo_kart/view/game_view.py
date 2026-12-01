@@ -1,6 +1,3 @@
-
-# Kart-Engine v2.3
-
 import pygame
 
 from constants import (
@@ -18,13 +15,20 @@ from constants import (
 
 from model.game_model import GameModel
 from model.car import Car
+from model.road_tile import RoadTile
+
+from terrains import (
+    TILE_COLORS,
+    CIRCUIT_LAYOUTS,
+    BLOCK_COLORS
+)
 
 
 class GameView:
     """
     Gère l'affichage graphique du jeu.
 
-    Dessine le menu, le circuit et les deux voitures
+    Dessine les menus, les circuits et les deux voitures
     à partir des données du modèle.
     """
 
@@ -35,13 +39,7 @@ class GameView:
         self.screen = screen
         self.font = pygame.font.SysFont("Arial", 24)
 
-        # Création de la surface du circuit
-        self._tile_surfaces = {
-            terrain: self._build_tile_surface(terrain)
-            for terrain in ("road", "grass", "dirt", "ice")
-}
-
-        # Cache des sprites des voitures selon leur couleur
+        # Cache des sprites selon la couleur des voitures
         self._car_surfaces = {}
 
     def draw(self, model: GameModel) -> None:
@@ -51,62 +49,134 @@ class GameView:
         self.screen.fill(COLOR_BG)
 
         if model.state == GameState.MENU:
-            self._draw_menu(model)
+            self._draw_menu()
+
+        elif model.state == GameState.CIRCUIT_SELECT:
+            self._draw_circuit_selection(model)
 
         elif model.state == GameState.RACING:
             self._draw_racing(model)
 
         pygame.display.flip()
 
-    def _draw_menu(self, model: GameModel) -> None:
+    def _draw_title(self, text: str, y: int) -> None:
         """
-        Dessine le menu principal.
+        Affiche un titre centré horizontalement.
+        """
+        surf = self.font.render(text, True, COLOR_ACCENT)
+        x = WINDOW_WIDTH // 2 - surf.get_width() // 2
+
+        self.screen.blit(surf, (x, y))
+
+    def _draw_button(
+        self,
+        center_y: int,
+        label: str,
+        selected: bool
+    ) -> None:
+        """
+        Dessine un bouton et indique s'il est sélectionné.
         """
         cx = WINDOW_WIDTH // 2
 
-        title_surf = self.font.render(
-            "Jeu de course 2D", True, COLOR_ACCENT
+        rect = pygame.Rect(
+            cx - 140, center_y - 25, 280, 50
+        )
+
+        pygame.draw.rect(
+            self.screen,
+            COLOR_PANEL,
+            rect,
+            border_radius=8
+        )
+
+        border_color = (
+            COLOR_ACCENT if selected else COLOR_PANEL_BORDER
+        )
+
+        pygame.draw.rect(
+            self.screen,
+            border_color,
+            rect,
+            3 if selected else 2,
+            border_radius=8
+        )
+
+        text = self.font.render(
+            label,
+            True,
+            COLOR_ACCENT if selected else COLOR_TEXT
         )
 
         self.screen.blit(
-            title_surf,
-            title_surf.get_rect(center=(cx, 160))
+            text,
+            text.get_rect(center=rect.center)
         )
 
-        options = [
-            ("JOUER (Enter)", GameState.RACING),
-            ("QUITTER (Escape)", None)
-        ]
+    def _draw_menu(self) -> None:
+        """
+        Dessine le menu principal.
+        """
+        self._draw_title("Course de voitures", 160)
 
-        for i, (label, _) in enumerate(options):
-            y = 320 + i * 80
+        self._draw_button(
+            320, "JOUER (Enter)", selected=True
+        )
 
-            rect = pygame.Rect(cx - 140, y - 25, 280, 50)
+        self._draw_button(
+            400, "QUITTER (Escape)", selected=False
+        )
 
-            pygame.draw.rect(
-                self.screen,
-                COLOR_PANEL,
-                rect,
-                border_radius=8
+    def _draw_circuit_selection(
+        self, model: GameModel
+    ) -> None:
+        """
+        Affiche les circuits disponibles.
+        """
+        self._draw_title("Choisissez un circuit", 160)
+
+        for i, layout in enumerate(CIRCUIT_LAYOUTS):
+
+            self._draw_button(
+                280 + i * 80,
+                layout["name"],
+                selected=(i == model.selected_index)
+            )
+
+    def _draw_tile(self, tile: RoadTile) -> None:
+        """
+        Dessine le terrain et son éventuel bloc spécial.
+        """
+        color = TILE_COLORS.get(
+            tile.kind, (255, 0, 255)
+        )
+
+        rect = pygame.Rect(
+            tile.col * TILE_SIZE,
+            tile.row * TILE_SIZE,
+            TILE_SIZE,
+            TILE_SIZE
+        )
+
+        pygame.draw.rect(self.screen, color, rect)
+
+        pygame.draw.rect(
+            self.screen, (60, 60, 70), rect, 1
+        )
+
+        if tile.block is not None:
+
+            inner = rect.inflate(
+                -TILE_SIZE // 2,
+                -TILE_SIZE // 2
+            )
+
+            block_color = BLOCK_COLORS.get(
+                tile.block, (255, 0, 255)
             )
 
             pygame.draw.rect(
-                self.screen,
-                COLOR_PANEL_BORDER,
-                rect,
-                2,
-                border_radius=8
-            )
-
-            text_surf = self.font.render(
-                label,
-                True,
-                COLOR_ACCENT if i == 0 else COLOR_TEXT
-            )
-
-            self.screen.blit(
-                text_surf,
-                text_surf.get_rect(center=rect.center)
+                self.screen, block_color, inner
             )
 
     def _draw_racing(self, model: GameModel) -> None:
@@ -116,16 +186,10 @@ class GameView:
         if model.circuit is None:
             return
 
-        # Affichage des cases du circuit
-        for row_idx, row in enumerate(model.circuit.grid):
-            for col_idx, tile in enumerate(row):
-
-                surface = self._tile_surfaces[tile.terrain]
-
-                self.screen.blit(
-                    surface,
-                    (col_idx * TILE_SIZE, row_idx * TILE_SIZE)
-                )
+        # Affichage du circuit
+        for row in model.circuit.grid:
+            for tile in row:
+                self._draw_tile(tile)
 
         # Affichage des deux voitures
         for car in (model.car1, model.car2):
@@ -134,25 +198,23 @@ class GameView:
 
     def _draw_car(self, car: Car) -> None:
         """
-        Dessine une voiture avec sa couleur
-        et son orientation.
+        Dessine une voiture selon sa couleur,
+        sa position et son orientation.
         """
         color = car.color
 
-        # Créer le sprite uniquement si nécessaire
         if color not in self._car_surfaces:
+
             self._car_surfaces[color] = (
                 self._build_car_surface(color)
             )
 
         sprite = self._car_surfaces[color]
 
-        # Rotation selon l'orientation
         rotated = pygame.transform.rotate(
             sprite, -car.angle
         )
 
-        # Centrage sur la position de la voiture
         rect = rotated.get_rect(
             center=(int(car.x), int(car.y))
         )
@@ -179,29 +241,3 @@ class GameView:
         )
 
         return surf
-
-    def _build_tile_surface(self, terrain: str) -> pygame.Surface:
-        """
-        Crée une case graphique selon le type de terrain.
-        """
-
-        couleurs = {
-            "road": (80, 80, 90),
-            "grass": (60, 150, 70),
-            "dirt": (160, 110, 65),
-            "ice": (140, 210, 240)
-        }
-
-        surface = pygame.Surface((TILE_SIZE, TILE_SIZE))
-
-        couleur = couleurs.get(terrain, (80, 80, 90))
-        surface.fill(couleur)
-
-        pygame.draw.rect(
-            surface,
-            (60, 60, 70),
-            surface.get_rect(),
-            2
-        )
-
-        return surface

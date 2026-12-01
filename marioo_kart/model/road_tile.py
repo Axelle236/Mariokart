@@ -1,21 +1,20 @@
-import pygame
-from constants import TILE_SIZE
-
-
 class RoadTile:
     """
     Représente une case du circuit.
 
-    Chaque case possède une position et un type de terrain.
+    Chaque case possède une position, un type de terrain
+    et éventuellement un bloc spécial.
     """
 
     def __init__(
         self,
         col: int,
         row: int,
-        terrain: str = "road"
+        kind: str,
+        block: str | None = None
     ) -> None:
 
         self.col = col
         self.row = row
-        self.terrain = terrain
+        self.kind = kind
+        self.block = block

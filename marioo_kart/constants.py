@@ -63,7 +63,7 @@ CAR_MAX_BOOST_SPEED = 9.0
 # --- États du jeu ---
 class GameState:
     MENU = "menu"
-    CIRCUIT_SELECTION = "circuit_selection"
+    CIRCUIT_SELECT = "circuit_select"
     RACING = "racing"
 
 
