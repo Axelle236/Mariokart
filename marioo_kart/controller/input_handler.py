@@ -1,9 +1,5 @@
 import pygame
 
-
-import pygame
-
-
 MAPPING_P1 = {
     pygame.K_z: "accelerate",
     pygame.K_s: "brake",
@@ -17,7 +13,6 @@ MAPPING_P2 = {
     pygame.K_LEFT: "left",
     pygame.K_RIGHT: "right",
 }
-
 
 class InputHandler:
     """

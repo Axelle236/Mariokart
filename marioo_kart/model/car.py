@@ -1,29 +1,22 @@
-# Kart-Engine v2.3
-
 import math
-from terrains import TERRAINS
 from constants import (
     CAR_ACCELERATION,
     CAR_TURN_SPEED,
-    CAR_WIDTH,
-    CAR_HEIGHT,
     TILE_SIZE,
-    CAR_GRIP,
     CAR_MAX_SPEED,
     CAR_MAX_REVERSE_SPEED,
     CAR_FRICTION,
     AIR_FRICTION,
     CAR_BOOST_SPEED,
-    CAR_MAX_BOOST_SPEED )
+    CAR_MAX_BOOST_SPEED,
+)
 
 class Car:
     """
     Représente une voiture du jeu.
-
     Gère sa position, sa vitesse, son orientation
     et son adhérence.
     """
-
     def __init__(
         self,
         start_col: int,
@@ -39,35 +32,31 @@ class Car:
         self.angle: float = 0.0
         self.vx: float = 0.0
         self.vy: float = 0.0
-        self.grip = TERRAINS["route"]["grip"]
-        self.traction = TERRAINS["route"]["traction"]
         self.friction: float = CAR_FRICTION
-        self.drift_friction = TERRAINS["route"]["drift_friction"]
-        self.drift_threshold = TERRAINS["route"]["drift_threshold"]        
         self.color = color
         self.on_boost: bool = False
         self.respawn_x = self.x
         self.respawn_y = self.y
         self.respawn_angle = self.angle
 
-    def accelerate(self) -> None:
+    def accelerate(self, traction: float) -> None:
         """
-        Accélère la voiture jusqu'à sa vitesse maximale
-        normale sans annuler l'effet d'un boost.
+        Accélère la voiture jusqu'à sa vitesse maximale normale,
+        selon la traction du terrain, sans annuler l'effet d'un boost.
         """
         if self.speed < CAR_MAX_SPEED:
             self.speed = min(
-                self.speed + CAR_ACCELERATION * self.traction,
+                self.speed + CAR_ACCELERATION * traction,
                 CAR_MAX_SPEED
             )
 
-    def brake(self) -> None:
+    def brake(self, traction: float) -> None:
         """
-        Freine la voiture et limite
-        la vitesse en marche arrière.
+        Freine la voiture selon la traction du terrain,
+        en limitant la vitesse en marche arrière.
         """
         self.speed = max(
-            self.speed - CAR_ACCELERATION * self.traction,
+            self.speed - CAR_ACCELERATION * traction,
             -CAR_MAX_REVERSE_SPEED
         )
 
@@ -93,23 +82,11 @@ class Car:
         """
         self.angle += CAR_TURN_SPEED
 
-    def set_terrain(self, terrain: str) -> None:
-        """
-        Adapte les caractéristiques physiques au terrain.
-        """
-        params = TERRAINS[terrain]
-
-        self.grip = params["grip"]
-        self.traction = params["traction"]
-        self.drift_threshold = params["drift_threshold"]
-        self.drift_friction = params["drift_friction"]
-
     def get_drift_angle(self) -> float:
         """
         Calcule l'angle de dérapage de la voiture
         en marche avant et en marche arrière.
         """
-
         if math.hypot(self.vx, self.vy) < 0.01:
             return 0.0
 
@@ -126,20 +103,27 @@ class Car:
 
         return abs(ecart)
 
-    def apply_drift_friction(self) -> None:
+    def apply_drift_friction(self, terrain: dict) -> None:
         """
-        Applique des frottements supplémentaires
-        lorsque la voiture dérape.
+        Applique les frottements de dérapage à la composante latérale de la vitesse
+        uniquement, pour que la voiture garde sa capacité à avancer.
         """
-        drift_angle = self.get_drift_angle()
+        if self.get_drift_angle() <= terrain["drift_threshold"]:
+            return
 
-        if drift_angle > self.drift_threshold:
+        rad = math.radians(self.angle)
+        # Direction avant, même convention que update_position
+        fx, fy = math.sin(rad), -math.cos(rad)
+        # Direction latérale (perpendiculaire à l'avant)
+        px, py = -fy, fx
 
-            facteur = 1 - self.drift_friction
+        forward = self.vx * fx + self.vy * fy
+        lateral = self.vx * px + self.vy * py
 
-            self.speed *= facteur
-            self.vx *= facteur
-            self.vy *= facteur
+        lateral *= 1 - terrain["drift_friction"]
+
+        self.vx = fx * forward + px * lateral
+        self.vy = fy * forward + py * lateral
 
     def apply_air_friction(self) -> None:
         """
@@ -149,11 +133,10 @@ class Car:
         self.vx *= (1 - AIR_FRICTION)
         self.vy *= (1 - AIR_FRICTION)
 
-    def update_position(self) -> None:
+    def update_position(self, terrain: dict) -> None:
         """
-        Met à jour la position de la voiture
-        en tenant compte de son orientation
-        et de son glissement.
+        Met à jour la position de la voiture selon son orientation,
+        son glissement et le terrain sur lequel elle roule.
         """
         angle_rad = math.radians(self.angle)
 
@@ -161,43 +144,15 @@ class Car:
         target_vx = self.speed * math.sin(angle_rad)
         target_vy = -self.speed * math.cos(angle_rad)
 
-        # Transition progressive vers cette direction
-        self.vx += (target_vx - self.vx) * self.grip
-        self.vy += (target_vy - self.vy) * self.grip
+        # Transition progressive vers cette direction, selon l'adhérence du terrain
+        self.vx += (target_vx - self.vx) * terrain["grip"]
+        self.vy += (target_vy - self.vy) * terrain["grip"]
 
-        # Application des frottements
-        self.apply_drift_friction()
+        self.apply_drift_friction(terrain)
         self.apply_air_friction()
 
-        # Mise à jour de la position
         self.x += self.vx
         self.y += self.vy
-
-    def check_boundaries(self, width: int, height: int) -> None:
-        """
-        Empêche la voiture de sortir des limites du circuit.
-        """
-        margin = math.hypot(CAR_WIDTH, CAR_HEIGHT) / 2
-
-        if self.x < margin:
-            self.x = margin
-            self.vx = 0.0
-            self.speed = 0.0
-
-        elif self.x > width - margin:
-            self.x = width - margin
-            self.vx = 0.0
-            self.speed = 0.0
-
-        if self.y < margin:
-            self.y = margin
-            self.vy = 0.0
-            self.speed = 0.0
-
-        elif self.y > height - margin:
-            self.y = height - margin
-            self.vy = 0.0
-            self.speed = 0.0
 
     def save_respawn(self) -> None:
         """
@@ -206,7 +161,6 @@ class Car:
         self.respawn_x = self.x
         self.respawn_y = self.y
         self.respawn_angle = self.angle
-
 
     def respawn(self) -> None:
         """
@@ -243,9 +197,8 @@ class Car:
         Augmente la vitesse de la voiture
         sans dépasser la vitesse maximale du boost.
         """
-
         if self.speed >= 0:
             self.speed = min(
                 self.speed + CAR_BOOST_SPEED,
                 CAR_MAX_BOOST_SPEED
-        )
+            )

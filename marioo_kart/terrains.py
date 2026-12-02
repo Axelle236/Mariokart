@@ -1,5 +1,3 @@
-BOOST_FACTOR = 1.5
-
 TERRAINS = {
     "route": {"traction": 1.0, "grip": 0.50, "drift_threshold": 25.0, "drift_friction": 0.50},
     "herbe": {"traction": 0.8, "grip": 0.40, "drift_threshold": 15.0, "drift_friction": 0.35},
@@ -42,7 +40,7 @@ BLOCK_COLORS = {
 CIRCUIT_LAYOUTS = [
     {
         "name": "Circuit 1",
-        "laps": 2,
+        "laps": 1,
         "orientation": 270.0,
         "terrain": [
             "RRRRRRRRRVVVVVVV",

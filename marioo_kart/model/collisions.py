@@ -1,8 +1,6 @@
 import math
-
 from constants import CAR_WIDTH, CAR_HEIGHT
 from model.car import Car
-
 
 def handle_collision(car1: Car, car2: Car) -> None:
     """
