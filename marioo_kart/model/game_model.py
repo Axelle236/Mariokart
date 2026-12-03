@@ -1,9 +1,8 @@
-from constants import GameState
+from constants import GameState, TILE_SIZE
 from model.car import Car
 from model.circuit import Circuit
 from model.collisions import handle_collision
 from terrains import CIRCUIT_LAYOUTS, TERRAINS
-
 
 class GameModel:
     """
@@ -22,11 +21,9 @@ class GameModel:
         self.total_laps = 0
         self.checkpoint_count = 0
         self.checkpoint_ids = {}
-
         self.laps = [0, 0]
         self.checkpoints_passed = [set(), set()]
         self.current_tile = [None, None]
-
         self.winner = None
 
     def load_circuit(self, index: int) -> None:
@@ -86,9 +83,6 @@ class GameModel:
 
         self.checkpoint_count = checkpoint_id
 
-    def circuit_name(self) -> list[str]:
-        return [layout["name"] for layout in CIRCUIT_LAYOUTS]
-
     def select_next_circuit(self) -> None:
         self.selected_index = (
             self.selected_index + 1
@@ -134,22 +128,18 @@ class GameModel:
         self.load_circuit(self.selected_index)
         self.state = GameState.RACING
 
-    def handle_player_input(
-        self,
-        car: Car | None,
-        player_input: dict[str, bool]
-    ) -> None:
-        """Applique les commandes d'un joueur."""
+    def handle_player_input(self, car: Car | None, player_input: dict[str, bool]) -> None:
+        """Applique les commandes d'un joueur à sa voiture."""
         if car is None or self.winner is not None:
             return
 
-        self.update_car_terrain(car)
+        terrain = self.terrain_under(car)
 
         if player_input["accelerate"]:
-            car.accelerate()
+            car.accelerate(terrain["traction"])
 
         if player_input["brake"]:
-            car.brake()
+            car.brake(terrain["traction"])
 
         if not player_input["accelerate"] and not player_input["brake"]:
             car.decelerate()
@@ -160,15 +150,11 @@ class GameModel:
         if player_input["right"]:
             car.turn_right()
 
-    def update_car_terrain(self, car: Car) -> None:
-        """Adapte la voiture au terrain sur lequel elle roule."""
-        if self.circuit is None:
-            return
-
+    def terrain_under(self, car: Car) -> dict:
+        """Renvoie les propriétés du terrain sous la voiture."""
         tile = self.circuit.get_tile_at_pixel(car.x, car.y)
-
-        if tile is not None and tile.kind != "vide":
-            car.set_terrain(tile.kind)
+        kind = tile.kind if tile is not None else "vide"
+        return TERRAINS[kind]
 
     def check_boost(self, car: Car) -> None:
         """Active le boost une seule fois à chaque entrée."""
@@ -184,16 +170,6 @@ class GameModel:
         else:
             car.on_boost = False
 
-        if tile is not None and tile.block == "boost":
-            if not car.on_boost:
-                print("Vitesse avant :", car.speed)
-
-                car.apply_boost()
-
-                print("Vitesse après :", car.speed)
-
-                car.on_boost = True
-
     def check_respawn(self, car: Car) -> bool:
         """Réinitialise la voiture si elle quitte le circuit."""
         if self.circuit is None:
@@ -207,10 +183,14 @@ class GameModel:
 
         return False
 
-    def _update_progress(
-        self, car: Car, player: int
-    ) -> None:
-        """Actualise les checkpoints et les tours d'un joueur."""
+    def _save_tile_respawn(self, car: Car, tile) -> None:
+        """Mémorise le centre de la case comme point de réapparition de la voiture."""
+        car.respawn_x = tile.col * TILE_SIZE + TILE_SIZE // 2
+        car.respawn_y = tile.row * TILE_SIZE + TILE_SIZE // 2
+        car.respawn_angle = car.angle
+
+    def _update_progress(self, car: Car, player: int) -> None:
+        """Actualise les checkpoints, les tours et le point de réapparition d'un joueur."""
         tile = self.circuit.get_tile_at_pixel(car.x, car.y)
 
         if tile is None:
@@ -223,21 +203,23 @@ class GameModel:
 
         self.current_tile[player] = position
 
-        # Validation d'un checkpoint
+        # Point de passage : validé, et sert de point de réapparition
         if tile.block == "checkpoint":
-            checkpoint_id = self.checkpoint_ids[position]
+            self.checkpoints_passed[player].add(self.checkpoint_ids[position])
+            self._save_tile_respawn(car, tile)
 
-            self.checkpoints_passed[player].add(checkpoint_id)
-            car.save_respawn()
+        # Départ : sert de point de réapparition
+        elif tile.block == "start":
+            self._save_tile_respawn(car, tile)
 
-        # Validation d'un tour
+        # Arrivée : si tous les checkpoints sont passés, le tour est validé
+        # et la ligne d'arrivée devient le point de réapparition
         elif tile.block == "finish":
             if len(self.checkpoints_passed[player]) == self.checkpoint_count:
-
                 self.laps[player] += 1
                 self.checkpoints_passed[player].clear()
+                self._save_tile_respawn(car, tile)
 
-                # Vérification de la victoire
                 if self.laps[player] >= self.total_laps:
                     self.winner = player + 1
 
@@ -254,7 +236,7 @@ class GameModel:
         # Déplacement des voitures
         for car in cars:
             if car is not None:
-                car.update_position()
+                car.update_position(self.terrain_under(car))
 
         # Collision entre les voitures
         if self.car1 is not None and self.car2 is not None:

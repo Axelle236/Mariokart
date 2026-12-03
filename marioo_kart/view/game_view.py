@@ -1,7 +1,7 @@
 import pygame
-
 from constants import (
     WINDOW_WIDTH,
+    WINDOW_HEIGHT,
     TILE_SIZE,
     CAR_WIDTH,
     CAR_HEIGHT,
@@ -42,6 +42,7 @@ class GameView:
         self.screen = screen
         self.font = pygame.font.SysFont("Arial", 24)
         self.hud_font = pygame.font.SysFont("Arial", 18)
+        self.winner_font = pygame.font.SysFont("Arial", 56, bold=True)
 
         # Cache des sprites selon la couleur des voitures
         self._car_surfaces = {}
@@ -194,8 +195,6 @@ class GameView:
         # Affichage du circuit
         for row in model.circuit.grid:
             for tile in row:
-                if self._is_hud_tile(tile):
-                    continue  # on ne dessine pas les cases sous l'affichage
                 self._draw_tile(tile)
 
         # Fond du HUD
@@ -302,12 +301,28 @@ class GameView:
 
             self.screen.blit(surf, (x0, 15 + player * 35))
 
-
-    def _is_hud_tile(self, tile: RoadTile) -> bool:
-        return tile.col >= DISPLAY_START and tile.row <= DISPLAY_END
-
     def _draw_hud_background(self) -> None:
         width = (GRID_COLS - DISPLAY_START) * TILE_SIZE
         height = (DISPLAY_END + 1) * TILE_SIZE
         rect = pygame.Rect(DISPLAY_START * TILE_SIZE, 0, width, height)
         pygame.draw.rect(self.screen, COLOR_PANEL, rect)
+
+    def _draw_winner(self, model: GameModel) -> None:
+        """
+        Affiche au centre de l'écran le message du gagnant,
+        dans la couleur de sa voiture.
+        """
+        winner_car = model.car1 if model.winner == 1 else model.car2
+
+        text = self.winner_font.render(
+            f"Joueur {model.winner} gagne la course !",
+            True,
+            COLOR_TEXT
+        )
+
+        rect = text.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2))
+        background = rect.inflate(80, 60)
+
+        pygame.draw.rect(self.screen, winner_car.color, background, border_radius=16)
+        pygame.draw.rect(self.screen, COLOR_ACCENT, background, 4, border_radius=16)
+        self.screen.blit(text, rect)

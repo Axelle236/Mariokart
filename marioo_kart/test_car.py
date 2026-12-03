@@ -15,12 +15,18 @@ from constants import (
     CAR_MAX_BOOST_SPEED
 )
 
+route = TERRAINS["route"]
+glace = TERRAINS["glace"]
 
 # Test 1 : acceleration
 car = Car(7, 1)
-car.accelerate()
+car.accelerate(route["traction"])
 
-assert math.isclose(car.speed, CAR_ACCELERATION)
+assert math.isclose(
+    car.speed,
+    CAR_ACCELERATION * route["traction"]
+)
+
 print("Test 1 : Acceleration validee")
 
 
@@ -28,7 +34,7 @@ print("Test 1 : Acceleration validee")
 car = Car(7, 1)
 
 for i in range(1000):
-    car.accelerate()
+    car.accelerate(route["traction"])
 
 assert car.speed == CAR_MAX_SPEED
 print("Test 2 : Vitesse maximale validee")
@@ -37,7 +43,7 @@ print("Test 2 : Vitesse maximale validee")
 # Test 3 : freinage
 car = Car(7, 1)
 car.speed = 4.0
-car.brake()
+car.brake(route["traction"])
 
 assert car.speed < 4.0
 print("Test 3 : Freinage valide")
@@ -47,7 +53,7 @@ print("Test 3 : Freinage valide")
 car = Car(7, 1)
 
 for i in range(1000):
-    car.brake()
+    car.brake(route["traction"])
 
 assert car.speed == -CAR_MAX_REVERSE_SPEED
 print("Test 4 : Marche arriere validee")
@@ -71,28 +77,47 @@ print("Test 6 : Rotation a droite validee")
 
 # Test 7 : adherence sur la route
 car = Car(7, 1)
-car.set_terrain("route")
+car.speed = 5.0
+car.angle = 90.0
 
-assert car.grip == TERRAINS["route"]["grip"]
+car.update_position(route)
+
+assert car.vx > 0
+assert math.isclose(car.vy, 0.0, abs_tol=1e-9)
+
 print("Test 7 : Adherence sur la route validee")
 
 
 # Test 8 : adherence sur la glace
-car = Car(7, 1)
-car.set_terrain("glace")
+car_route = Car(7, 1)
+car_glace = Car(7, 1)
 
-assert car.grip == TERRAINS["glace"]["grip"]
-assert car.grip < TERRAINS["route"]["grip"]
+for car in (car_route, car_glace):
+    car.speed = 5.0
+    car.angle = 90.0
+    car.vx = 0.0
+    car.vy = -5.0
+
+car_route.update_position(route)
+car_glace.update_position(glace)
+
+assert glace["grip"] < route["grip"]
+assert car_glace.get_drift_angle() > car_route.get_drift_angle()
+
 print("Test 8 : Adherence sur la glace validee")
 
 
 # Test 9 : traction sur les terrains
-car = Car(7, 1)
-
 for terrain in ("route", "herbe", "terre", "glace"):
-    car.set_terrain(terrain)
+    car = Car(7, 1)
+    traction = TERRAINS[terrain]["traction"]
 
-    assert car.traction == TERRAINS[terrain]["traction"]
+    car.accelerate(traction)
+
+    assert math.isclose(
+        car.speed,
+        CAR_ACCELERATION * traction
+    )
 
 print("Test 9 : Traction des terrains validee")
 
@@ -119,17 +144,22 @@ print("Test 11 : Angle de derapage valide")
 
 # Test 12 : frottements pendant le derapage
 car = Car(7, 1)
-car.set_terrain("route")
 
 car.speed = 5.0
 car.angle = 0.0
 car.vx = 5.0
-car.vy = 0.0
+car.vy = -3.0
 
-car.apply_drift_friction()
+car.apply_drift_friction(route)
 
-assert car.speed < 5.0
-assert car.vx < 5.0
+assert math.isclose(car.speed, 5.0)
+
+assert math.isclose(
+    car.vx,
+    5.0 * (1 - route["drift_friction"])
+)
+
+assert math.isclose(car.vy, -3.0)
 
 print("Test 12 : Frottements de derapage valides")
 
@@ -150,7 +180,8 @@ print("Test 13 : Boost valide")
 # Test 14 : acceleration apres un boost
 car = Car(7, 1)
 car.speed = CAR_MAX_BOOST_SPEED
-car.accelerate()
+
+car.accelerate(route["traction"])
 
 assert car.speed == CAR_MAX_BOOST_SPEED
 print("Test 14 : Conservation du boost validee")
