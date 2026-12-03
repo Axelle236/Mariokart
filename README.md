@@ -218,8 +218,6 @@ Mariokart/
 - Tests fonctionnels et correction des erreurs.
 - Documentation du projet.
 
-## 10. Tests unitaires
-
 ## 10. Validation du programme
 
 Au cours du développement, 19 tests unitaires ont été réalisés afin de vérifier les principales fonctionnalités liées à la dynamique des voitures, aux terrains, aux boosts, aux collisions et à la réinitialisation.
