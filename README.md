@@ -166,8 +166,7 @@ Mariokart/
     │   └── game_view.py
     ├── constants.py
     ├── terrains.py
-    ├── main.py
-    └── test_car.py
+    └── main.py
 ```
 
 | Fichier | Rôle |
@@ -196,7 +195,7 @@ Mariokart/
 - Implémentation des boosts et des collisions.
 - Gestion de la réinitialisation des voitures.
 - Participation à l'intégration des fonctionnalités dans l'architecture MVC.
-- Développement des tests unitaires associés.
+- Développement des 19 tests unitaires associés.
 - Gestion des fusions des branches de développement et résolution des conflits Git.
 
 ### Theresa Derbaky
@@ -221,8 +220,13 @@ Mariokart/
 
 ## 10. Tests unitaires
 
-Le fichier `test_car.py` contient 19 tests permettant de
-vérifier les principales fonctionnalités liées aux voitures.
+## 10. Validation du programme
+
+Au cours du développement, 19 tests unitaires ont été réalisés afin de vérifier les principales fonctionnalités liées à la dynamique des voitures, aux terrains, aux boosts, aux collisions et à la réinitialisation.
+
+L'ensemble de ces tests a été validé après l'intégration des différentes fonctionnalités, ainsi que dans un environnement Python indépendant.
+
+Le fichier `test_car.py` est disponible dans la branche [validation-tests](https://github.com/Axelle236/Mariokart/tree/validation-tests) du dépôt GitHub.
 
 Pour exécuter les tests :
 
@@ -259,23 +263,16 @@ Plusieurs améliorations pourraient être envisagées :
 
 ## 12. Utilisation de l'intelligence artificielle
 
-Des outils d'intelligence artificielle, notamment ChatGPT, Claude
-ont été utilisés comme assistance pendant le développement
-du projet.
-Aucun diagramme de classes UML n'a été réalisé, celui-ci n'étant pas exigé pour les étudiants du parcours CIMES.
+Des outils d'intelligence artificielle, notamment ChatGPT et Claude, ont été utilisés pour accompagner le développement du projet et faciliter la compréhension des concepts et du code.
 
 Cette assistance a notamment concerné :
 
 - L'explication et la compréhension de l'énoncé.
-- La réflexion sur la conception du programme.
+- L'aide à la compréhension et à la structuration de l'architecture du programme.
 - L'aide à l'écriture de certaines parties du code.
 - Le débogage et la résolution des erreurs.
-- La rédaction de commentaires et de docstrings.
 - La préparation des tests unitaires.
 - L'aide à l'organisation et à la rédaction du README.
-
-Les outils d'intelligence artificielle ont servi de support
-au développement et à la compréhension du projet.
 
 ## 13. Auteurs
 
